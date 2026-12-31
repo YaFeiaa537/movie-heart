@@ -4,63 +4,289 @@
   "updated": "2026-12-31",
   "people": [
     "我",
-    "她"
+    "她",
+    "小陆",
+    "张硕鹏"
   ],
   "movies": [
     {
+      "title": "艺伎回忆录",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
       "title": "爱在黎明破晓前",
-      "year": "1995",
-      "with": "我、她",
-      "done": "2026.03.02",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "杀死比尔1",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "杀死比尔2",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "时空恋旅人",
+      "year": "",
+      "with": "",
+      "done": "",
       "note": ""
     },
     {
       "title": "怦然心动",
-      "year": "2010",
-      "with": "我、她",
-      "done": "2026.04.11",
+      "year": "",
+      "with": "",
+      "done": "",
       "note": ""
     },
     {
-      "title": "千与千寻",
-      "year": "2001",
-      "with": "我、她",
-      "done": "2026.06.20",
+      "title": "花束般的爱情",
+      "year": "",
+      "with": "",
+      "done": "",
       "note": ""
     },
     {
-      "title": "海蒂和爷爷",
-      "year": "2015",
+      "title": "爱情无线牵",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "背叛1981",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "卧虎藏龙",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "爱你如诗美丽",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "心灵捕手",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "海边的曼彻斯特",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "花样年华",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "银翼杀手",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "谁先爱上他的",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "让子弹飞",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "银翼杀手2049",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "中国匣",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "远大前程",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "攻壳总动员",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "海上花",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "海滩的一天",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "小说家的电影",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "独立时代",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "赎罪",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "我的阿勒泰",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "波西米亚狂想曲",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "星际穿越",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "爱乐之城",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "欢愉的艺术",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "寻梦环游记",
+      "year": "",
       "with": "",
       "done": "",
       "note": ""
     },
     {
       "title": "海上钢琴师",
-      "year": "1998",
+      "year": "",
       "with": "",
       "done": "",
       "note": ""
     },
     {
-      "title": "情书",
-      "year": "1995",
+      "title": "南方车站的聚会",
+      "year": "",
       "with": "",
       "done": "",
       "note": ""
     },
     {
-      "title": "小森林·夏秋篇",
-      "year": "2014",
+      "title": "涉过愤怒的海",
+      "year": "",
       "with": "",
       "done": "",
       "note": ""
     },
     {
-      "title": "放牛班的春天",
-      "year": "2004",
+      "title": "李米的猜想",
+      "year": "",
       "with": "",
       "done": "",
+      "note": ""
+    },
+    {
+      "title": "苦尽柑来遇见你",
+      "year": "",
+      "with": "",
+      "done": "",
+      "note": ""
+    },
+    {
+      "title": "风声",
+      "year": "",
+      "with": "张硕鹏、小陆",
+      "done": "2026.12.31",
+      "note": ""
+    },
+    {
+      "title": "马戏之王",
+      "year": "",
+      "with": "张硕鹏、小陆",
+      "done": "2026.12.30",
+      "note": ""
+    },
+    {
+      "title": "大红灯笼高高挂",
+      "year": "",
+      "with": "张硕鹏、小陆",
+      "done": "2026.12.20",
       "note": ""
     }
   ]
