@@ -72,6 +72,30 @@
   .wind:hover{border-color:rgba(255,214,140,.65);color:#fff8ec;background:rgba(10,9,16,.55)}
   .wind.on{border-color:rgba(255,214,140,.75);color:#ffd694;background:rgba(10,9,16,.5)}
 
+  /* ---------- 海底世界主题 ---------- */
+  body.sea #heartGroup,
+  body.sea #heartReflect,
+  body.sea #bodySun,
+  body.sea #bodyMoon{display:none}
+  body.sea #waterRect,
+  body.sea #shimmer,
+  body.sea #haze,
+  body.sea #hills{opacity:0!important}
+  body.sea .hud{text-shadow:0 2px 22px rgba(2,20,30,.85),0 0 4px rgba(2,20,30,.7)}
+  body.sea .wind{background:rgba(6,26,38,.46);border-color:rgba(140,232,220,.3);color:#dcf6f2}
+  body.sea .wind:hover{border-color:rgba(150,240,225,.7);color:#fff;background:rgba(6,30,44,.62)}
+  body.sea .wind.on{border-color:rgba(150,240,225,.8);color:#9deee0;background:rgba(6,30,44,.58)}
+  body.sea .sheet{background:radial-gradient(ellipse at center,rgba(3,20,30,.2),rgba(2,12,20,.55))}
+  body.sea .sheetBox{background:linear-gradient(170deg,rgba(12,46,60,.9),rgba(4,20,30,.95));
+    border-color:rgba(140,232,220,.18)}
+  body.sea .card{background:linear-gradient(180deg,rgba(10,40,52,.95),rgba(3,16,24,.97));
+    border-color:rgba(140,232,220,.18)}
+  body.sea .draw{background:radial-gradient(ellipse at center,rgba(4,26,38,.66),rgba(1,10,16,.92))}
+  body.sea .drawGlow{background:radial-gradient(circle,rgba(140,240,225,.18) 0%,rgba(90,200,210,.08) 34%,rgba(80,190,200,0) 68%)}
+  body.sea .drawRoll{color:#d9fff8;text-shadow:0 0 26px rgba(120,235,220,.42),0 0 70px rgba(90,210,205,.24)}
+  body.sea .draw.done .drawRoll{color:#f0fffd;text-shadow:0 0 34px rgba(150,245,230,.6),0 0 90px rgba(110,225,215,.32)}
+  body.sea .drawRing{border-color:rgba(150,240,225,.3)}
+
   /* ---------- 抽片仪式 ---------- */
   .draw{position:fixed;inset:0;z-index:46;display:flex;align-items:center;justify-content:center;
     opacity:0;pointer-events:none;transition:opacity .5s ease;
@@ -267,7 +291,12 @@
   <g id="stars"></g>
 
   <g id="hills"></g>
+  <g id="seaRays" opacity="0" pointer-events="none"></g>
+  <g id="seaWeed" opacity="0" pointer-events="none"></g>
   <rect id="waterRect" x="0" y="648" width="1600" height="252" fill="url(#water)"/>
+  <path id="seaFloor" d="M 0 780 C 260 756 470 792 760 772 C 1050 752 1320 790 1600 766 L 1600 900 L 0 900 Z"
+        fill="url(#floorGrad)" opacity="0" pointer-events="none"/>
+  <g id="seaWeedFront" opacity="0" pointer-events="none"></g>
   <g id="shimmer"></g>
   <g id="heartReflect" pointer-events="none">
     <path d="M 50 88 C 20 66 4 48 4 32 C 4 18 15 8 28 8 C 38 8 46 14 50 22 C 54 14 62 8 72 8 C 85 8 96 18 96 32 C 96 48 80 66 50 88 Z" transform="translate(530,1215.2) scale(5.4,-5.4)"
@@ -318,6 +347,7 @@
   <div class="counter"><b id="doneNum">0</b> / <span id="allNum">0</span></div>
   <button class="wind" id="drawBtn">抽一部</button>
   <button class="wind" id="listBtn">片单</button>
+  <button class="wind" id="themeBtn">主题 · 浪漫夜空</button>
   <button class="wind" id="windBtn">风声 · 关</button>
 </div>
 
@@ -371,6 +401,11 @@
      ============================================================ */
   var START_DATE = "2026.12.31";   // 网站第一天，用来算"已运行多少天"
   var SUNRISE = 6, SUNSET = 18;    // 日出、日落时间（24 小时制）
+
+  /* 主题：浪漫夜空 / 海底世界 */
+  var LS_THEME = "movieHeart.theme";
+  var THEME = "night";
+  try { if (localStorage.getItem(LS_THEME) === "sea") THEME = "sea"; } catch(e){}
 
   var FALLBACK = {
     title: "一起看完的那些",
@@ -524,7 +559,17 @@
       '<stop offset="0" stop-color="rgba(255,253,248,0.9)"/>' +
       '<stop offset="0.3" stop-color="rgba(255,242,224,0.34)"/>' +
       '<stop offset="1" stop-color="rgba(255,226,196,0)"/>' +
-    '</radialGradient>';
+    '</radialGradient>' +
+    '<linearGradient id="rayGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="rgba(186,250,246,0.55)"/>' +
+      '<stop offset="0.5" stop-color="rgba(150,238,234,0.18)"/>' +
+      '<stop offset="1" stop-color="rgba(140,232,228,0)"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="rgba(30,104,110,0)"/>' +
+      '<stop offset="0.5" stop-color="rgba(22,80,88,0.34)"/>' +
+      '<stop offset="1" stop-color="rgba(10,46,56,0.72)"/>' +
+    '</linearGradient>';
 
   var starNodes = [];
   (function stars(){
@@ -737,6 +782,7 @@
     if (!n) return;
 
     var fs = n > 20 ? 10 : (n > 12 ? 11 : 12.5);
+    var sea = (THEME === "sea");
 
     // 每条名字占一条"航道"：高度散开、起点错开，从右往左慢慢飘过天空
     MOVIES.forEach(function(m, i){
@@ -744,6 +790,48 @@
       var x0 = SKY_LEFT + (((i * 0.6180339887) + 0.57) % 1) * SKY_SPAN;
 
       var g = el("g", { class: "sky-item" });
+
+      if (sea){
+        // 海底：一条小鱼，片名挂在它尾巴后面跟着游
+        var fishG = el("g", { class: "sky-fish" });
+        var tail = el("path", {
+          d: "M -12 0 L -21 -5.6 L -19 0 L -21 5.6 Z",
+          fill: "rgba(168,240,232,0.42)"
+        });
+        var body = el("path", {
+          d: "M -13 0 C -9 -5.5 4 -6 11 -1.5 C 13 0 13 0 11 1.5 C 4 6 -9 5.5 -13 0 Z",
+          fill: "rgba(186,246,238,0.5)"
+        });
+        var eye = el("circle", { cx: 6, cy: -1.1, r: 1.15, fill: "rgba(10,40,52,0.85)" });
+        fishG.appendChild(tail); fishG.appendChild(body); fishG.appendChild(eye);
+        g.appendChild(fishG);
+
+        var t2 = el("text", {
+          class: "sky-name", x: -26, y: 0,
+          "text-anchor": "end", "font-size": fs
+        });
+        t2.textContent = m.title;
+        t2.addEventListener("mouseenter", function(){ g._hot = 1; t2.classList.add("hot"); });
+        t2.addEventListener("mouseleave", function(){ g._hot = 0; t2.classList.remove("hot"); });
+        t2.addEventListener("click", function(e){ e.stopPropagation(); openCard(m); });
+        fishG.addEventListener("click", function(e){ e.stopPropagation(); openCard(m); });
+        g.appendChild(t2);
+
+        g._sea = 1;
+        g._tail = tail;
+        g._fish = fishG;
+        g._x0 = x0;
+        g._y = y;
+        g._v = 13 + (i % 6) * 3.4;     // 鱼游得比"风推名字"稍快一点
+        g._ph = (i * 1.37) % 6.28;
+        g._txt = t2;
+        g.setAttribute("transform", "translate(" + x0.toFixed(1) + "," + y.toFixed(1) + ")");
+        g.setAttribute("opacity", "0");
+
+        skyNamesEl.appendChild(g);
+        skyNameEls.push(g);
+        return;
+      }
 
       var sp = el("circle", {
         class: "sky-spark", cx: -17, cy: -4,
@@ -1206,17 +1294,342 @@
 
   var t0 = 0, DAY = 1;
 
+  /* ============================================================
+     夜空里多出来的：浪、跃鱼、飞机、萤火虫
+     ============================================================ */
+  var jumpFish = null, jumpGap = 7;
+  var plane = null, planeGap = 28, planeTrail = [];
+  var fireflies = [];
+
+  (function initFireflies(){
+    for (var i = 0; i < 12; i++){
+      fireflies.push({
+        x: 120 + Math.random() * 1360,
+        y: 440 + Math.random() * 340,
+        r: 1.1 + Math.random() * 1.4,
+        ph: Math.random() * 6.283,
+        sp: 0.32 + Math.random() * 0.55,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: (Math.random() - 0.5) * 2
+      });
+    }
+  })();
+
+  // 海面：一层一层推过去的浪
+  function drawWaterSurface(t, s, ox, oy){
+    var baseY = 648;
+
+    // 一条跟着风慢慢起伏的浪脊，起决定作用的那条亮线
+    ctx.beginPath();
+    for (var x0 = -20; x0 <= 1620; x0 += 14){
+      var yy0 = baseY
+        + Math.sin(x0 * 0.0042 + t * 0.42) * 5.4
+        + Math.sin(x0 * 0.0115 - t * 0.78 + 1.1) * 2.6;
+      var px0 = ox + x0 * s, py0 = oy + yy0 * s;
+      if (x0 === -20) ctx.moveTo(px0, py0); else ctx.lineTo(px0, py0);
+    }
+    ctx.strokeStyle = "rgba(255,250,242," + (0.10 + DAY * 0.13).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(1.1, 1.7 * s);
+    ctx.stroke();
+
+    // 一层层往后推的小浪
+    for (var k = 0; k < 5; k++){
+      var amp = 2.4 + k * 1.9;
+      var sp = 0.58 + k * 0.26;
+      ctx.beginPath();
+      for (var x = -20; x <= 1620; x += 16){
+        var yy = baseY + 3.5 + k * 6.4
+          + Math.sin(x * 0.0058 + t * sp + k * 1.7) * amp
+          + Math.sin(x * 0.0164 - t * sp * 1.4 + k) * amp * 0.46;
+        var px = ox + x * s, py = oy + yy * s;
+        if (x === -20) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      var a = Math.max(0.02, (0.125 - k * 0.02) * (0.6 + DAY * 0.6));
+      ctx.strokeStyle = "rgba(255,250,240," + a.toFixed(3) + ")";
+      ctx.lineWidth = Math.max(0.8, (1.35 - k * 0.18) * s);
+      ctx.stroke();
+    }
+
+    // 一片片被风推着走的横向反光，越近越宽、越淡
+    for (var row = 0; row < 9; row++){
+      var ry = baseY + 11 + row * 10 + row * row * 1.7;
+      var gapX = 84 + row * 21;
+      var off = (t * (8 + row * 2.4)) % gapX;
+      var cnt = Math.ceil(1640 / gapX) + 3;
+      for (var c = 0; c < cnt; c++){
+        var bx = c * gapX + off - gapX + Math.sin(c * 2.31 + row * 1.73) * 15;
+        var by = ry + Math.sin(bx * 0.008 + t * (0.85 + row * 0.09)) * (3.4 + row * 0.9);
+        var ww = (9 + (row % 4) * 6 + Math.abs(Math.sin(c * 1.7 + row)) * 9) * Math.max(0.55, s);
+        var hh = (1.5 + (row % 3) * 0.9) * Math.max(0.55, s);
+        var aa = (0.16 - row * 0.013) * (0.55 + DAY * 0.75);
+        if (aa <= 0.01) continue;
+        var cxp = ox + bx * s, cyp = oy + by * s;
+        ctx.strokeStyle = "rgba(255,251,244," + aa.toFixed(3) + ")";
+        ctx.lineWidth = Math.max(0.7, (1.15 - row * 0.05) * s);
+        ctx.beginPath();
+        ctx.moveTo(cxp - ww, cyp);
+        ctx.quadraticCurveTo(cxp, cyp - hh * 2.2, cxp + ww, cyp);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 偶尔一条鱼跃出水面，带一圈水花
+  function drawJumpFish(t, dtSec, s, ox, oy){
+    if (!jumpFish){
+      jumpGap -= dtSec;
+      if (jumpGap <= 0){
+        jumpGap = 8 + Math.random() * 13;
+        jumpFish = {
+          x0: 180 + Math.random() * 1240, y0: 650,
+          life: 0, dur: 1.5 + Math.random() * 0.7,
+          dir: Math.random() < 0.5 ? -1 : 1,
+          h: 34 + Math.random() * 44, len: 13 + Math.random() * 9
+        };
+      }
+      return;
+    }
+    var f = jumpFish;
+    f.life += dtSec;
+    var p = f.life / f.dur;
+    if (p >= 1){ jumpFish = null; return; }
+
+    var x = f.x0 + f.dir * p * (70 + f.len * 2);
+    var y = f.y0 - Math.sin(Math.PI * p) * f.h;
+    var px = ox + x * s, py = oy + y * s;
+
+    var ang = Math.atan2(-Math.cos(Math.PI * p) * f.h * Math.PI, f.dir * (70 + f.len * 2));
+    var L = f.len * Math.max(0.6, s);
+    var vis = Math.sin(Math.PI * p);
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(ang);
+    ctx.strokeStyle = "rgba(228,244,255," + (0.22 + vis * 0.55).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(1, 1.5 * s);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.5, 0);
+    ctx.quadraticCurveTo(0, -L * 0.44, L * 0.5, 0);
+    ctx.quadraticCurveTo(0, L * 0.16, -L * 0.5, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.48, 0); ctx.lineTo(-L * 0.82, -L * 0.28);
+    ctx.moveTo(-L * 0.48, 0); ctx.lineTo(-L * 0.82, L * 0.28);
+    ctx.stroke();
+    ctx.restore();
+
+    // 出水、入水的那一下水花
+    if (p < 0.3 || p > 0.7){
+      var k = p < 0.3 ? p / 0.3 : (1 - p) / 0.3;
+      for (var i = 0; i < 6; i++){
+        var aa = -Math.PI / 2 + (i - 2.5) * 0.32;
+        var dist = (1 - k) * 24 * Math.max(0.6, s);
+        ctx.fillStyle = "rgba(255,255,255," + (k * 0.45).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(px + Math.cos(aa) * dist, py + Math.sin(aa) * dist + (1 - k) * 9 * s,
+                Math.max(0.6, 1.1 * s), 0, 6.2832);
+        ctx.fill();
+      }
+    }
+  }
+
+  // 很远很远的一架小飞机，后面拖一条慢慢散开的尾巴
+  function drawPlane(t, dtSec, s, ox, oy){
+    if (!plane){
+      planeGap -= dtSec;
+      if (planeGap <= 0){
+        planeGap = 60 + Math.random() * 70;
+        var dir = Math.random() < 0.5 ? 1 : -1;
+        plane = { x: dir > 0 ? -90 : 1690, dir: dir, y: 116 + Math.random() * 140, v: 12 + Math.random() * 5, _last: 0 };
+        planeTrail = [];
+      }
+      return;
+    }
+    var pl = plane;
+    pl.x += pl.dir * pl.v * dtSec;
+    if (pl.x < -150 || pl.x > 1770){ plane = null; planeTrail = []; return; }
+
+    var wob = Math.sin(t * 0.11) * 2.4;
+    var px = ox + pl.x * s, py = oy + (pl.y + wob) * s;
+
+    pl._last += dtSec;
+    if (pl._last > 0.2){
+      pl._last = 0;
+      planeTrail.push({ x: pl.x, y: pl.y + wob });
+      if (planeTrail.length > 62) planeTrail.shift();
+    }
+
+    for (var i = 0; i < planeTrail.length; i++){
+      var q = planeTrail[i];
+      var kk = i / planeTrail.length;
+      var al = 0.18 * kk * (1 - DAY * 0.45);
+      if (al <= 0.004) continue;
+      var w = (1.5 + (1 - kk) * 4.6) * Math.max(0.55, s);
+      ctx.fillStyle = "rgba(255,252,246," + al.toFixed(3) + ")";
+      ctx.beginPath();
+      ctx.arc(ox + q.x * s, oy + q.y * s, w, 0, 6.2832);
+      ctx.fill();
+    }
+
+    var sc = Math.max(0.75, s * 1.15);
+    var bodyA = 0.52 * (1 - DAY * 0.3);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(pl.dir, 1);
+    ctx.strokeStyle = "rgba(255,250,240," + bodyA.toFixed(3) + ")";
+    ctx.lineWidth = Math.max(0.8, 1.05 * sc);
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-7 * sc, 0); ctx.lineTo(8 * sc, 0); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0.5 * sc, 0); ctx.lineTo(-2.4 * sc, -4.6 * sc);
+    ctx.lineTo(1.6 * sc, -4.6 * sc); ctx.lineTo(4.2 * sc, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-6.6 * sc, 0); ctx.lineTo(-8.4 * sc, -3 * sc);
+    ctx.moveTo(-6.6 * sc, 0); ctx.lineTo(-8.4 * sc, 3 * sc);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,150,150," + (0.35 + 0.45 * Math.abs(Math.sin(t * 2.6))).toFixed(2) + ")";
+    ctx.beginPath(); ctx.arc(4 * sc, -0.6 * sc, Math.max(0.7, 1 * sc), 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+
+  // 水边、草上飘的萤火虫
+  function drawFireflies(t, dtSec, s, ox, oy){
+    var night = 1 - DAY;
+    if (night < 0.1) return;
+    for (var i = 0; i < fireflies.length; i++){
+      var f = fireflies[i];
+      f.x += f.vx * dtSec * 0.5 + Math.sin(t * 0.5 + f.ph) * 0.22 * dtSec;
+      f.y += f.vy * dtSec * 0.5 + Math.cos(t * 0.42 + f.ph * 1.3) * 0.18 * dtSec;
+      if (f.x < -70) f.x = 1670;
+      if (f.x > 1670) f.x = -70;
+      if (f.y < 330){ f.y = 331; f.vy = Math.abs(f.vy); }
+      if (f.y > 860){ f.y = 859; f.vy = -Math.abs(f.vy); }
+
+      var pulse = Math.pow(Math.max(0, Math.sin(t * f.sp + f.ph)), 2);
+      var a = (0.18 + 0.48 * pulse) * night;
+      var px = ox + f.x * s, py = oy + f.y * s;
+      var rr = Math.max(0.8, f.r * Math.max(0.6, s));
+
+      var g2 = ctx.createRadialGradient(px, py, 0, px, py, rr * 4.6);
+      g2.addColorStop(0, "rgba(255,248,206," + (a * 0.85).toFixed(3) + ")");
+      g2.addColorStop(0.34, "rgba(255,226,140," + (a * 0.24).toFixed(3) + ")");
+      g2.addColorStop(1, "rgba(255,214,120,0)");
+      ctx.fillStyle = g2;
+      ctx.beginPath(); ctx.arc(px, py, rr * 4.6, 0, 6.2832); ctx.fill();
+
+      ctx.fillStyle = "rgba(255,252,232," + a.toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(px, py, rr, 0, 6.2832); ctx.fill();
+    }
+  }
+
+  /* ============================================================
+     海底世界：鱼群、气泡
+     ============================================================ */
+  var seaFish = [], bubbles = [];
+
+  (function initSea(){
+    for (var i = 0; i < 26; i++){
+      seaFish.push({
+        x: Math.random() * 1700 - 50,
+        y: 90 + Math.random() * 730,
+        r: 4 + Math.random() * 7,
+        v: (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 15),
+        ph: Math.random() * 6.283,
+        sp: 2 + Math.random() * 3,
+        a: 0.1 + Math.random() * 0.2
+      });
+    }
+    for (var j = 0; j < 32; j++){
+      bubbles.push({
+        x: Math.random() * 1600, y: Math.random() * 900,
+        r: 0.9 + Math.random() * 2.3, v: 7 + Math.random() * 15,
+        ph: Math.random() * 6.283
+      });
+    }
+  })();
+
+  function drawSeaFish(t, dtSec, s, ox, oy){
+    for (var i = 0; i < seaFish.length; i++){
+      var f = seaFish[i];
+      f.x += f.v * dtSec;
+      if (f.x > 1720) f.x = -70;
+      if (f.x < -70) f.x = 1720;
+      var y = f.y + Math.sin(t * 0.6 + f.ph) * 12;
+      var px = ox + f.x * s, py = oy + y * s;
+      var rr = f.r * Math.max(0.55, s);
+      var swing = Math.sin(t * f.sp + f.ph) * 0.55;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(f.v > 0 ? 1 : -1, 1);
+      ctx.fillStyle = "rgba(158,238,232," + f.a.toFixed(3) + ")";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rr * 1.7, rr * 0.7, 0, 0, 6.2832);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-rr * 1.5, 0);
+      ctx.lineTo(-rr * 2.7, -rr * (0.65 + swing * 0.5));
+      ctx.lineTo(-rr * 2.7, rr * (0.65 - swing * 0.5));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawBubbles(t, dtSec, s, ox, oy){
+    for (var i = 0; i < bubbles.length; i++){
+      var b = bubbles[i];
+      b.y -= b.v * dtSec;
+      b.x += Math.sin(t * 1.1 + b.ph) * 0.5;
+      if (b.y < -30){ b.y = 930; b.x = Math.random() * 1600; }
+      var px = ox + b.x * s, py = oy + b.y * s;
+      var rr = b.r * Math.max(0.55, s);
+      ctx.strokeStyle = "rgba(196,248,246,0.22)";
+      ctx.lineWidth = Math.max(0.6, 0.85 * s);
+      ctx.beginPath(); ctx.arc(px, py, rr, 0, 6.2832); ctx.stroke();
+    }
+  }
+
   function drawFx(now){
     if (!VW) return;
     var dt = t0 ? Math.min((now - t0) / 16.7, 3) : 1;
     t0 = now;
     var t = now * 0.001;
+    var dtSec = dt * 0.0167;
+    var seaNow = (THEME === "sea");
 
-    paintLiquid(t);
+    if (!seaNow) paintLiquid(t);
 
-    // 天空里的片名：从右往左慢慢滚，边滚边明边暗，一段一段地显出来
+    // 天空里的片名
     for (var sk2 = 0; sk2 < skyNameEls.length; sk2++){
       var sn = skyNameEls[sk2];
+
+      if (sn._sea){
+        // 海底：鱼往右游，尾巴摆，名字挂在鱼尾后面跟着走
+        var rawS = sn._x0 + t * sn._v;
+        var xs = SKY_LEFT + ((((rawS - SKY_LEFT) % SKY_SPAN) + SKY_SPAN) % SKY_SPAN);
+        var ys = sn._y + Math.sin(t * 0.55 + sn._ph) * 9;
+        sn.setAttribute("transform", "translate(" + xs.toFixed(1) + "," + ys.toFixed(1) + ")");
+        if (sn._tail){
+          sn._tail.setAttribute("transform",
+            "rotate(" + (Math.sin(t * 4.2 + sn._ph) * 16).toFixed(1) + ",-12,0)");
+        }
+        if (sn._hot){
+          sn.setAttribute("opacity", "0.98");
+        } else {
+          var wv2 = Math.sin(t * 0.42 + sn._ph);
+          var bb = 0.40 + 0.32 * (wv2 * 0.5 + 0.5);
+          var fLs = (xs - SKY_LEFT) / 380;
+          var fRs = (SKY_LEFT + SKY_SPAN - xs) / 380;
+          var ffs = Math.min(1, fLs, fRs);
+          if (ffs < 0) ffs = 0;
+          sn.setAttribute("opacity", (bb * ffs).toFixed(3));
+        }
+        continue;
+      }
+
       var rawx = sn._x0 - t * sn._v;
       var xx = SKY_LEFT + ((((rawx - SKY_LEFT) % SKY_SPAN) + SKY_SPAN) % SKY_SPAN);
       sn.setAttribute("transform", "translate(" + xx.toFixed(1) + "," + sn._y.toFixed(1) + ")");
@@ -1235,9 +1648,19 @@
 
     ctx.clearRect(0, 0, VW, VH);
 
-    drawMeteors(t, dt * 0.0167);
-
     var s = view.s, ox = view.ox, oy = view.oy;
+
+    if (seaNow){
+      drawBubbles(t, dtSec, s, ox, oy);
+      drawSeaFish(t, dtSec, s, ox, oy);
+      return;
+    }
+
+    drawMeteors(t, dt * 0.0167);
+    drawWaterSurface(t, s, ox, oy);
+    drawJumpFish(t, dtSec, s, ox, oy);
+    drawPlane(t, dtSec, s, ox, oy);
+    drawFireflies(t, dtSec, s, ox, oy);
 
     // 水面碎光：贴着波峰走的一小段一小段反光
     if (levelCur > 0.02){
@@ -1331,6 +1754,9 @@
   }
 
   function renderSky(){
+    if (THEME === "sea"){ renderSea(); return; }
+
+    document.getElementById("waterRect").setAttribute("opacity", "1");
     var now = new Date();
     var h = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
 
@@ -1421,6 +1847,138 @@
 
     root.setProperty("--nameOp", lerp(0.72, 0.95, iD).toFixed(2));
   }
+
+  /* ============================================================
+     海底世界
+     ============================================================ */
+  var seaDecorBuilt = false;
+
+  function buildSeaDecor(){
+    if (seaDecorBuilt) return;
+    seaDecorBuilt = true;
+
+    var rays = document.getElementById("seaRays");
+    rays.innerHTML = "";
+    for (var i = 0; i < 7; i++){
+      var x = 70 + i * 226 + (i % 2) * 54;
+      var w = 54 + (i % 3) * 44;
+      var p = el("path", {
+        d: "M " + x + " -60 L " + (x + w) + " -60 L " + (x + w * 2.4) + " 780 L " + (x + w * 1.7) + " 780 Z",
+        fill: "url(#rayGrad)", opacity: (0.09 + (i % 3) * 0.035).toFixed(2)
+      });
+      var at = el("animateTransform", {
+        attributeName: "transform", type: "rotate",
+        values: "-1.6 " + x + " 0;1.6 " + x + " 0;-1.6 " + x + " 0",
+        dur: (9 + i * 1.4) + "s", repeatCount: "indefinite"
+      });
+      p.appendChild(at);
+      rays.appendChild(p);
+    }
+
+    var weed = document.getElementById("seaWeedFront");
+    weed.innerHTML = "";
+    for (var k = 0; k < 18; k++){
+      var wx = 34 + k * 92 + (k % 3) * 18;
+      var baseH = 846 + Math.sin(wx * 0.0052) * 18 + (k % 5) * 9;
+
+      for (var b = 0; b < 3; b++){
+        var bx0 = wx + (b - 1) * 8;
+        var hgt = 52 + ((k * 3 + b) % 6) * 23;
+        var sw2 = 9 + ((k + b) % 3) * 6;
+        var d = "M " + bx0.toFixed(1) + " " + baseH.toFixed(1) +
+                " C " + (bx0 - sw2).toFixed(1) + " " + (baseH - hgt * 0.34).toFixed(1) +
+                " " + (bx0 + sw2).toFixed(1) + " " + (baseH - hgt * 0.68).toFixed(1) +
+                " " + (bx0 - sw2 * 0.55).toFixed(1) + " " + (baseH - hgt).toFixed(1);
+        var g4 = el("path", {
+          d: d, fill: "none",
+          stroke: "rgba(116,222,200," + (0.16 + (b % 3) * 0.055).toFixed(3) + ")",
+          "stroke-width": (2.8 + (b % 2) * 1.4).toFixed(1),
+          "stroke-linecap": "round"
+        });
+        var at2 = el("animateTransform", {
+          attributeName: "transform", type: "rotate",
+          values: "-2.2 " + bx0.toFixed(1) + " " + baseH.toFixed(1) + ";" +
+                  "2.2 " + bx0.toFixed(1) + " " + baseH.toFixed(1) + ";" +
+                  "-2.2 " + bx0.toFixed(1) + " " + baseH.toFixed(1),
+          dur: (5 + ((k + b) % 6) * 0.8).toFixed(1) + "s", repeatCount: "indefinite"
+        });
+        g4.appendChild(at2);
+        weed.appendChild(g4);
+      }
+    }
+  }
+
+  function renderSea(){
+    DAY = 0;
+    buildSeaDecor();
+    document.getElementById("seaRays").setAttribute("opacity", "1");
+    document.getElementById("seaWeedFront").setAttribute("opacity", "1");
+    document.getElementById("seaFloor").setAttribute("opacity", "1");
+
+    sk[0].setAttribute("stop-color", "#206f89");
+    sk[1].setAttribute("stop-color", "#11485e");
+    sk[2].setAttribute("stop-color", "#0a3044");
+    sk[3].setAttribute("stop-color", "#06202f");
+
+    wt[0].setAttribute("stop-color", "#08333f");
+    wt[1].setAttribute("stop-color", "#062734");
+    wt[2].setAttribute("stop-color", "#041b26");
+    wt[3].setAttribute("stop-color", "#021019");
+
+    starNodes.forEach(function(s){ s.node.setAttribute("opacity", "0"); });
+    flyGroups.forEach(function(g){ g.setAttribute("opacity", "0"); });
+
+    shimmerNodes.forEach(function(s){
+      s.node.setAttribute("opacity", (s.base * 0.6).toFixed(3));
+      s.node.setAttribute("fill", "#a9f4ee");
+    });
+
+    for (var i = 0; i < hillsKids.length; i++){
+      hillsKids[i].setAttribute("fill", i === 0 ? "#0a2f3d" : "#082633");
+    }
+
+    hz0.setAttribute("stop-color", "rgba(150,240,235,0.09)");
+    vg0.setAttribute("stop-color", "rgba(2,14,20,0.40)");
+    vg1.setAttribute("stop-color", "rgba(2,12,18,0.60)");
+
+    var root = document.documentElement.style;
+    root.setProperty("--ink", "#e8fcff");
+    root.setProperty("--ink-dim", "rgba(200,242,246,0.74)");
+    root.setProperty("--ink-soft", "rgba(182,234,240,0.62)");
+    root.setProperty("--accent", "#8ce8dc");
+    root.setProperty("--panel", "rgba(6,34,46,0.46)");
+    root.setProperty("--panel-line", "rgba(140,232,220,0.16)");
+    root.setProperty("--panel-hover", "#dcfffb");
+  }
+
+  function hideSeaDecor(){
+    var r = document.getElementById("seaRays");
+    var w = document.getElementById("seaWeedFront");
+    var f = document.getElementById("seaFloor");
+    if (r) r.setAttribute("opacity", "0");
+    if (w) w.setAttribute("opacity", "0");
+    if (f) f.setAttribute("opacity", "0");
+  }
+
+  /* ---------------- 主题切换 ---------------- */
+  var themeBtn = document.getElementById("themeBtn");
+
+  function applyTheme(){
+    var sea = (THEME === "sea");
+    document.body.classList.toggle("sea", sea);
+    if (!sea) hideSeaDecor();
+    themeBtn.textContent = "主题 · " + (sea ? "海底世界" : "浪漫夜空");
+    themeBtn.classList.toggle("on", sea);
+    buildSkyNames();
+    applyAll();
+    renderSky();
+  }
+
+  themeBtn.addEventListener("click", function(){
+    THEME = (THEME === "sea") ? "night" : "sea";
+    try { localStorage.setItem(LS_THEME, THEME); } catch(e){}
+    applyTheme();
+  });
 
   /* ---------------- 运行时间 ---------------- */
   function renderRun(){
@@ -1517,7 +2075,7 @@
   var lastNarrow = window.innerWidth < 900;
 
   resize(); updateView();
-  renderSky();
+  applyTheme();
   renderRun();
   initPars();
 
