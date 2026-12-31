@@ -293,7 +293,7 @@
     </p>
     <div class="fld">
       <label>仓库（用户名/仓库名）</label>
-      <input type="text" id="repoInput" placeholder="例如 YaFeiaa537/movie-heart" spellcheck="false" />
+      <input type="text" id="repoInput" placeholder="例如 你的用户名/movie-heart" spellcheck="false" />
     </div>
     <div class="fld">
       <label>GitHub 令牌</label>
@@ -767,7 +767,7 @@
 
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo)){
       tmMsg.className = "m-msg err";
-      tmMsg.textContent = "仓库要写成 用户名/仓库名，例如 YaFeiaa537/movie-heart";
+      tmMsg.textContent = "仓库要写成 用户名/仓库名，例如 你的用户名/movie-heart";
       return;
     }
     if (!token){
@@ -828,7 +828,7 @@
   /* ---------- 仓库设置 ---------- */
   document.getElementById("repoBtn").addEventListener("click", function(){
     var cur = localStorage.getItem(LS_REPO) || "";
-    var v = prompt("仓库名（用户名/仓库名）\n例如 YaFeiaa537/movie-heart", cur);
+    var v = prompt("仓库名（用户名/仓库名）\n例如 你的用户名/movie-heart", cur);
     if (v === null) return;
     v = v.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/, "").replace(/\/+$/, "");
     if (!v){ localStorage.removeItem(LS_REPO); return; }
