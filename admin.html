@@ -64,6 +64,36 @@
   .tip b{color:#f0c675;font-weight:400}
 
   .list{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.07)}
+
+  /* 片单搜索 */
+  .search{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+  .search input{
+    flex:1;min-width:0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+    border-radius:9px;padding:10px 13px;color:#ece3d5;font-family:inherit;font-size:13px;
+    outline:none;letter-spacing:.04em;transition:border-color .2s,background .2s;
+  }
+  .search input::placeholder{color:rgba(236,227,213,.28)}
+  .search input:focus{border-color:rgba(240,198,117,.45);background:rgba(255,255,255,.055)}
+  .search .cnt{font-size:12px;letter-spacing:.08em;color:rgba(240,198,117,.6);white-space:nowrap}
+  .search .cnt b{font-weight:400;color:#f5d79a}
+  .empty-row{padding:26px 14px;text-align:center;font-size:12.5px;color:rgba(236,227,213,.32);letter-spacing:.06em}
+
+  /* 选人弹窗（居中，不受表格裁切） */
+  .pick-box{width:min(430px,92vw)}
+  .pick-list{max-height:min(48vh,330px);overflow-y:auto;margin:4px 0 0;padding-right:2px}
+  .pick-list::-webkit-scrollbar{width:7px}
+  .pick-list::-webkit-scrollbar-thumb{background:rgba(240,198,117,.3);border-radius:4px}
+  .pick-item{display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:9px;
+    font-size:13.5px;color:#e8dcc8;cursor:pointer;transition:background .2s}
+  .pick-item:hover{background:rgba(255,255,255,.05)}
+  .pick-item input{accent-color:#f0c675;width:15px;height:15px;cursor:pointer}
+  .pick-none{font-size:12.5px;color:rgba(236,227,213,.35);padding:12px 10px;line-height:1.8}
+  .pick-add{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)}
+  .pick-add input{
+    flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+    border-radius:9px;padding:9px 11px;color:#ece3d5;font-family:inherit;font-size:13px;outline:none;
+  }
+  .pick-add input:focus{border-color:rgba(240,198,117,.45)}
   .row{
     display:grid;grid-template-columns:34px minmax(0,1fr) 54px 150px 100px 30px;
     align-items:center;gap:8px;padding:9px 14px;
@@ -97,13 +127,15 @@
   .pickerBtn:hover{background:rgba(255,255,255,.04);border-color:rgba(240,198,117,.25)}
   .pickerBtn.empty{color:rgba(236,227,213,.3)}
   .pop{
-    position:absolute;z-index:60;top:calc(100% + 6px);left:-10px;min-width:210px;
+    position:fixed;z-index:200;left:0;top:0;min-width:210px;max-width:300px;
     padding:8px;border-radius:12px;background:rgba(26,22,32,.985);
     border:1px solid rgba(240,198,117,.22);box-shadow:0 20px 48px rgba(0,0,0,.66);
     display:none;
   }
   .pop.open{display:block}
-  .pop .plist{max-height:190px;overflow-y:auto}
+  .pop .plist{max-height:min(190px,46vh);overflow-y:auto;overscroll-behavior:contain}
+  .pop .plist::-webkit-scrollbar{width:6px}
+  .pop .plist::-webkit-scrollbar-thumb{background:rgba(240,198,117,.28);border-radius:3px}
   .pop label{
     display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;
     font-size:13px;color:#e8dcc8;cursor:pointer;
@@ -265,6 +297,11 @@
     </div>
   </div>
 
+  <div class="search">
+    <input type="text" id="kw" placeholder="搜片名、年份、网名… 边打边筛" autocomplete="off" />
+    <div class="cnt" id="kwCnt"></div>
+  </div>
+
   <div class="list">
     <div class="row head">
       <div>看完</div><div>片名</div><div>年份</div><div>谁和谁（网名）</div><div>看完日期</div><div></div>
@@ -280,6 +317,22 @@
     <div class="stat"><b id="fDone">0</b> / <span id="fAll">0</span> 已看完</div>
     <div class="msg" id="fMsg"></div>
     <button class="btn primary" id="saveBtn">保存到 GitHub</button>
+  </div>
+</div>
+
+<!-- 选人弹窗 -->
+<div class="modal" id="pickModal">
+  <div class="modal-box pick-box">
+    <h3 id="pickTitle">谁和谁</h3>
+    <p class="sub">勾上这次一起看的人，两个人就显示成「A 和 B」，勾三个也行。</p>
+    <div class="pick-list" id="pickList"></div>
+    <div class="pick-add">
+      <input type="text" id="pickNew" placeholder="新网名，比如 小雨" autocomplete="off" />
+      <button class="btn" id="pickAdd">＋ 加入</button>
+    </div>
+    <div class="acts">
+      <button class="btn primary" id="pickDone">好了</button>
+    </div>
   </div>
 </div>
 
@@ -431,6 +484,7 @@
   }
 
   var rowsEl = document.getElementById("rows");
+  var KW = "";
 
   /* ---------- 人物（网名） ---------- */
   function parseNames(s){
@@ -502,41 +556,52 @@
     });
   }
 
-  function closePops(except){
-    Array.prototype.forEach.call(document.querySelectorAll(".pop.open"), function(p){
-      if (p !== except) p.classList.remove("open");
-    });
-  }
-  document.addEventListener("click", function(){ closePops(null); });
+  /* ---------- 谁和谁：居中弹窗勾选（不受表格裁切，人多也能滚） ---------- */
+  var pickModal = document.getElementById("pickModal");
+  var pickListEl = document.getElementById("pickList");
+  var pickNewEl = document.getElementById("pickNew");
+  var pickCtx = null;
 
   function buildPicker(host, m){
-    var list = peopleList();
-    var picked = parseNames(m.with);
-
+    var picked0 = parseNames(m.with);
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "pickerBtn" + (picked.length ? "" : " empty");
-    btn.textContent = picked.length ? pairText(joinNames(picked)) : "点这里选人";
-    btn.title = picked.length ? picked.join("、") : "还没选和谁一起看";
+    btn.className = "pickerBtn" + (picked0.length ? "" : " empty");
+    btn.textContent = picked0.length ? pairText(joinNames(picked0)) : "点这里选人";
+    btn.title = picked0.length ? picked0.join("、") : "还没选和谁一起看";
     host.appendChild(btn);
 
-    var pop = document.createElement("div");
-    pop.className = "pop";
-    host.appendChild(pop);
+    btn.addEventListener("click", function(e){
+      e.stopPropagation();
+      openPick(m, btn);
+    });
+  }
 
-    function redrawPop(){
-      pop.innerHTML = "";
+  function openPick(m, btn){
+    var picked = parseNames(m.with);
+    document.getElementById("pickTitle").textContent = "谁和谁 · " + (m.title || "这部片子");
+
+    function sync(){
+      picked = parseNames(joinNames(picked));
+      m.with = joinNames(picked);
+      btn.textContent = picked.length ? pairText(joinNames(picked)) : "点这里选人";
+      btn.classList.toggle("empty", !picked.length);
+      btn.title = picked.length ? picked.join("、") : "还没选和谁一起看";
+    }
+
+    function paint(){
+      pickListEl.innerHTML = "";
       var plist = peopleList();
       if (!plist.length){
-        var none = document.createElement("div");
-        none.className = "none";
-        none.textContent = "还没有人物。在下面输入一个网名，加进来就能勾了。";
-        pop.appendChild(none);
+        var d = document.createElement("div");
+        d.className = "pick-none";
+        d.textContent = "还没有人物。在下面输入一个网名，点「加入」就能勾了。";
+        pickListEl.appendChild(d);
+        return;
       }
-      var wrapList = document.createElement("div");
-      wrapList.className = "plist";
       plist.forEach(function(name){
         var lab = document.createElement("label");
+        lab.className = "pick-item";
         var cb = document.createElement("input");
         cb.type = "checkbox";
         cb.checked = picked.indexOf(name) >= 0;
@@ -544,63 +609,53 @@
           var k = picked.indexOf(name);
           if (cb.checked){ if (k < 0) picked.push(name); }
           else if (k >= 0) picked.splice(k, 1);
-          m.with = joinNames(picked);
-          picked = parseNames(m.with);
-          btn.textContent = picked.length ? pairText(joinNames(picked)) : "点这里选人";
-          btn.classList.toggle("empty", !picked.length);
-          btn.title = picked.length ? picked.join("、") : "还没选和谁一起看";
+          sync();
         });
         var sp = document.createElement("span");
         sp.textContent = name;
         lab.appendChild(cb); lab.appendChild(sp);
-        wrapList.appendChild(lab);
+        pickListEl.appendChild(lab);
       });
-      pop.appendChild(wrapList);
-
-      var line = document.createElement("div");
-      line.className = "newLine";
-      var inp = document.createElement("input");
-      inp.type = "text";
-      inp.placeholder = "新网名";
-      var ok = document.createElement("button");
-      ok.type = "button";
-      ok.textContent = "＋ 加入";
-      function commit(){
-        var v = addPerson(inp.value);
-        if (!v) return;
-        inp.value = "";
-        picked = parseNames(m.with);
-        if (picked.indexOf(v) < 0) picked.push(v);
-        m.with = joinNames(picked);
-        picked = parseNames(m.with);
-        btn.textContent = picked.length ? pairText(joinNames(picked)) : "点这里选人";
-        btn.classList.toggle("empty", !picked.length);
-        redrawPop();
-        inp.focus();
-      }
-      ok.addEventListener("click", function(e){ e.stopPropagation(); commit(); });
-      inp.addEventListener("keydown", function(e){
-        if (e.key === "Enter"){ e.preventDefault(); commit(); }
-        e.stopPropagation();
-      });
-      inp.addEventListener("click", function(e){ e.stopPropagation(); });
-      line.appendChild(inp); line.appendChild(ok);
-      pop.appendChild(line);
-
-      pop.addEventListener("click", function(e){ e.stopPropagation(); });
     }
 
-    btn.addEventListener("click", function(e){
-      e.stopPropagation();
-      var willOpen = !pop.classList.contains("open");
-      closePops(pop);
-      if (willOpen){ redrawPop(); pop.classList.add("open"); }
-      else pop.classList.remove("open");
-    });
+    pickCtx = {
+      add: function(v){
+        var name = addPerson(v);
+        if (!name) return;
+        if (picked.indexOf(name) < 0) picked.push(name);
+        sync(); paint();
+      }
+    };
+    paint();
+    pickNewEl.value = "";
+    pickModal.classList.add("show");
+    setTimeout(function(){ pickNewEl.focus(); }, 130);
   }
+
+  document.getElementById("pickAdd").addEventListener("click", function(){
+    if (pickCtx) pickCtx.add(pickNewEl.value);
+  });
+  pickNewEl.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); if (pickCtx) pickCtx.add(pickNewEl.value); }
+  });
+  document.getElementById("pickDone").addEventListener("click", function(){
+    pickModal.classList.remove("show");
+    renderPeople();
+  });
+  pickModal.addEventListener("click", function(e){
+    if (e.target === pickModal) pickModal.classList.remove("show");
+  });
+
   function render(){
     rowsEl.innerHTML = "";
+    var kw = String(KW || "").trim().toLowerCase();
+    var shown = 0;
     DATA.movies.forEach(function(m, i){
+      if (kw){
+        var hay = ((m.title || "") + " " + (m.year || "") + " " + (m.with || "")).toLowerCase();
+        if (hay.indexOf(kw) < 0) return;
+      }
+      shown++;
       var row = document.createElement("div");
       row.className = "row" + (m.done ? " done" : "");
 
@@ -654,6 +709,17 @@
       buildPicker(w, m);
     });
 
+    if (!shown){
+      var er = document.createElement("div");
+      er.className = "empty-row";
+      er.textContent = kw ? "没有找到「" + KW + "」相关的片子" : "还没有片子，点下面的按钮加一部";
+      rowsEl.appendChild(er);
+    }
+    var cntEl = document.getElementById("kwCnt");
+    if (cntEl){
+      cntEl.innerHTML = kw ? "筛出 <b>" + shown + "</b> 部" : "";
+    }
+
     var n = 0;
     DATA.movies.forEach(function(m){ if (m.done && String(m.done).trim()) n++; });
     document.getElementById("fDone").textContent = n;
@@ -664,8 +730,20 @@
     DATA.movies.push({ title: "", year: "", with: "", done: "", note: "" });
     render();
     var last = rowsEl.lastElementChild;
-    if (last) last.querySelector(".t").focus();
+    if (last && last.querySelector(".t")) last.querySelector(".t").focus();
   });
+
+  /* 搜索：边打边筛 */
+  var kwInput = document.getElementById("kw");
+  if (kwInput){
+    kwInput.addEventListener("input", function(){
+      KW = kwInput.value;
+      render();
+    });
+    kwInput.addEventListener("keydown", function(e){
+      if (e.key === "Escape"){ kwInput.value = ""; KW = ""; render(); }
+    });
+  }
 
   document.getElementById("addPerson").addEventListener("click", function(){
     var inp = document.getElementById("newPerson");
